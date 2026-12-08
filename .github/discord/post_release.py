@@ -6,6 +6,7 @@ GitHub Actions secret RIME_UPDATES_WEBHOOK and is never printed: errors are
 reported by kind only, because network errors can carry the address.
 
   python post_release.py --dry-run v0.2.39   prints the message it would send
+  python post_release.py check               checks the secret, posts nothing
 """
 import json
 import os
@@ -101,13 +102,17 @@ def release_for(tag):
         return json.load(r)
 
 
-def send(url, payload):
-    if not re.fullmatch(r'https://discord\.com/api/webhooks/\d+/[A-Za-z0-9._-]+', url):
-        raise RuntimeError('The webhook secret is not a Discord webhook address')
-    # Confirm the secret still points at #changelog before posting.
+def check(url):
+    """The secret is a webhook that still posts to #changelog."""
+    if not re.fullmatch(r'https://discord\.com/api/webhooks/\d+/[A-Za-z0-9._-]+', url or ''):
+        raise RuntimeError('The webhook secret is missing or is not a Discord webhook address')
     with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': AGENT}), timeout=30) as r:
         if json.load(r).get('channel_id') != CHANNEL:
             raise RuntimeError('The webhook posts to a different channel')
+
+
+def send(url, payload):
+    check(url)
     for attempt in range(4):
         req = urllib.request.Request(url + '?wait=true', data=json.dumps(payload).encode(),
                                      headers={'Content-Type': 'application/json', 'User-Agent': AGENT})
@@ -128,6 +133,10 @@ def main():
     dry = '--dry-run' in args
     args = [a for a in args if a != '--dry-run']
     tag = (args[0] if args else os.environ.get('TAG', '')).strip()
+    if tag == 'check':
+        check(os.environ.get('RIME_UPDATES_WEBHOOK'))
+        print('The webhook secret works: it posts to #changelog. Nothing was posted.')
+        return
     if not re.fullmatch(r'v?\d+(\.\d+){1,3}', tag):
         raise RuntimeError('Give a release tag such as v0.2.39')
     release = release_for(tag if tag.startswith('v') else 'v' + tag)
