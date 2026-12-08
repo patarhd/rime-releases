@@ -37,6 +37,9 @@ SECTIONS = [
     ('General', r''),
 ]
 NAMES = {name.lower(): name for name, _ in SECTIONS}
+# Shown before each section's name, so a section is easy to find at a glance.
+EMOJI = {'Setup': '📦', 'Launcher': '🚀', 'Chat': '💬', 'HUD': '📊', 'Menu': '🎛️',
+         'Performance': '⚡', 'Shader': '🌅', 'Fixes': '🔧', 'General': '✨'}
 
 
 def notes_of(body):
@@ -69,15 +72,16 @@ def render(release):
         grouped['General'] = ['Rime ' + version + ' is out.']
     fields = []
     for name, _ in SECTIONS:
+        title = EMOJI[name] + ' ' + name
         chunk = ''
         for text in grouped.get(name, []):
             line = '• ' + text + '\n'
             if len(chunk) + len(line) > 1000:  # Discord's field limit is 1024
-                fields.append({'name': name, 'value': chunk.rstrip(), 'inline': False})
+                fields.append({'name': title, 'value': chunk.rstrip(), 'inline': False})
                 chunk = ''
             chunk += line
         if chunk:
-            fields.append({'name': name, 'value': chunk.rstrip(), 'inline': False})
+            fields.append({'name': title, 'value': chunk.rstrip(), 'inline': False})
     return {
         'username': AGENT,
         'allowed_mentions': {'parse': []},
