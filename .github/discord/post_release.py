@@ -88,7 +88,7 @@ def render(release):
         'embeds': [{
             'title': 'Rime ' + version,
             'url': SITE + '/changelog.html',
-            'description': 'Open Rime and it updates itself. New here? Get it at [rimeclient.com](' + SITE + ').',
+            'description': 'Open Rime and it updates itself. New here? Early access is on [rimeclient.com](' + SITE + ').',
             'color': COLOUR,
             'fields': fields[:25],
             'timestamp': release.get('published_at'),
